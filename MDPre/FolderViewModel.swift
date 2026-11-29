@@ -31,6 +31,8 @@ class FolderViewModel {
     var isDirty = false
     var dirtyContent: String?
     var dirtyFileURL: URL?
+    /// The selected file's text as last read from or written to disk.
+    @ObservationIgnored private var lastContentKnownOnDisk = ""
 
     @ObservationIgnored weak var window: NSWindow?
     private var eventStream: FSEventStreamRef?
@@ -103,6 +105,7 @@ class FolderViewModel {
 
     func loadContent(for url: URL) {
         selectedFileContent = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        lastContentKnownOnDisk = selectedFileContent
         startFileWatching()
     }
 
@@ -151,26 +154,65 @@ class FolderViewModel {
         fileWatcher = nil
         guard let selectedFile else { return }
         fileWatcher = FileWatcher(url: selectedFile) { [weak self] newContent in
-            self?.selectedFileContent = newContent
+            guard let self, !self.isDirty else { return }
+            self.selectedFileContent = newContent
+            self.lastContentKnownOnDisk = newContent
         }
     }
 
-    func saveCurrentFile() {
-        guard let fileURL = selectedFile, isDirty else { return }
+    /// Returns false when the edits are still unsaved, because the user cancelled
+    /// or the write failed.
+    @discardableResult
+    func saveDirtyFile() -> Bool {
+        guard isDirty, let fileURL = dirtyFileURL else { return true }
+
+        if hasConflict(at: fileURL) {
+            switch Self.showConflictAlert(filename: fileURL.lastPathComponent) {
+            case .alertFirstButtonReturn:
+                break
+            case .alertSecondButtonReturn:
+                clearDirtyState()
+                // When switching files, the newly selected file is loaded by the caller.
+                if selectedFile == fileURL { loadContent(for: fileURL) }
+                return true
+            default:
+                return false
+            }
+        }
+
+        guard let content = dirtyContent else { return true }
         pauseFileWatcher()
+        defer {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.resumeFileWatcher()
+            }
+        }
         do {
-            try selectedFileContent.write(to: fileURL, atomically: true, encoding: .utf8)
-            isDirty = false
-            dirtyContent = nil
-            dirtyFileURL = nil
-            window?.isDocumentEdited = false
+            try content.write(to: fileURL, atomically: true, encoding: .utf8)
+            lastContentKnownOnDisk = content
+            clearDirtyState()
+            return true
         } catch {
-            let alert = NSAlert(error: error)
-            alert.runModal()
+            NSAlert(error: error).runModal()
+            return false
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            self?.resumeFileWatcher()
-        }
+    }
+
+    /// Whether another application changed the file since it was last read or saved.
+    private func hasConflict(at fileURL: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
+        guard let current = try? String(contentsOf: fileURL, encoding: .utf8) else { return true }
+        return current != lastContentKnownOnDisk && current != dirtyContent
+    }
+
+    private static func showConflictAlert(filename: String) -> NSApplication.ModalResponse {
+        let alert = NSAlert()
+        alert.messageText = "\(filename) has been changed by another application."
+        alert.informativeText = "Click Save Anyway to keep your changes and replace the other version. Click Revert to load the other version and lose your changes."
+        alert.addButton(withTitle: "Save Anyway")
+        alert.addButton(withTitle: "Revert")
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal()
     }
 
     func clearDirtyState() {

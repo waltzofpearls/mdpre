@@ -28,6 +28,8 @@ struct ContentView: View {
     @State private var renderID = 0
     @State private var hasCheckedAccess = false
     @State private var displayText = ""
+    /// The last text known to be on disk. Differs from the document when there are unsaved edits.
+    @State private var lastTextKnownOnDisk = ""
     @State private var fileWatcher: FileWatcher?
     @State private var showFindBar = false
     @State private var viewMode: ViewMode = .preview
@@ -68,6 +70,7 @@ struct ContentView: View {
         .frame(minWidth: 700, idealWidth: 980, minHeight: 500, idealHeight: 700)
         .onAppear {
             displayText = document.text
+            lastTextKnownOnDisk = document.text
             exportHandler = ExportHandler(markdown: displayText)
             checkFolderAccessIfNeeded()
             startFileWatcher()
@@ -219,9 +222,26 @@ struct ContentView: View {
         fileWatcher = nil
         guard let fileURL else { return }
         fileWatcher = FileWatcher(url: fileURL) { newContent in
-            displayText = newContent
-            document.text = newContent
+            let hasLocalEdits = document.text != lastTextKnownOnDisk && !isSaved(fileURL)
+            lastTextKnownOnDisk = newContent
+            guard !hasLocalEdits else { return }
+            reloadFromDisk(fileURL)
         }
+    }
+
+    /// Whether the text in the window is the text the document last saved. True even when the watcher
+    /// missed that save and only saw a later write from another application.
+    private func isSaved(_ fileURL: URL) -> Bool {
+        guard let nsDocument = NSDocumentController.shared.document(for: fileURL) else { return false }
+        return !nsDocument.isDocumentEdited && document.isTextSaved
+    }
+
+    /// Setting the text directly would count as an edit and trigger an autosave.
+    private func reloadFromDisk(_ fileURL: URL) {
+        guard let nsDocument = NSDocumentController.shared.document(for: fileURL),
+              let fileType = nsDocument.fileType else { return }
+        try? nsDocument.revert(toContentsOf: fileURL, ofType: fileType)
+        lastTextKnownOnDisk = document.text
     }
 
     private static func hasLocalImages(in text: String) -> Bool {

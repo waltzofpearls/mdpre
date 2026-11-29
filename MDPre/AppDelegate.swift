@@ -175,7 +175,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.onSave = { [weak viewModel] in viewModel?.saveCurrentFile() }
+        window.onSave = { [weak viewModel] in viewModel?.saveDirtyFile() }
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 700, height: 500)
         window.toolbarStyle = .unified
@@ -398,8 +398,7 @@ extension AppDelegate: NSWindowDelegate {
         let response = FolderContentView.showUnsavedChangesAlert(filename: fileURL.lastPathComponent)
         switch response {
         case .alertFirstButtonReturn:
-            viewModel.saveCurrentFile()
-            return true
+            return viewModel.saveDirtyFile()
         case .alertSecondButtonReturn:
             return true
         default:

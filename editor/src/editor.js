@@ -130,12 +130,13 @@ export function initEditor(container) {
         findHighlightField,
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !ignoreNextUpdate) {
+            // The first edit after a pause is sent right away. The app then knows about the edits
+            // and does not reload the file over them while the rest are still waiting here.
+            if (changeDebounceTimer === null) postEditorChange();
             clearTimeout(changeDebounceTimer);
             changeDebounceTimer = setTimeout(() => {
-              const content = editor.state.doc.toString();
-              if (window.webkit?.messageHandlers?.editorChange) {
-                window.webkit.messageHandlers.editorChange.postMessage(content);
-              }
+              changeDebounceTimer = null;
+              postEditorChange();
             }, 300);
           }
           if (update.docChanged) {
@@ -168,6 +169,13 @@ export function initEditor(container) {
       ],
     });
   });
+}
+
+function postEditorChange() {
+  const content = editor.state.doc.toString();
+  if (window.webkit?.messageHandlers?.editorChange) {
+    window.webkit.messageHandlers.editorChange.postMessage(content);
+  }
 }
 
 // --- Content API ---

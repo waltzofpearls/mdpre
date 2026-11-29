@@ -17,6 +17,7 @@
 //  limitations under the License.
 //
 
+import os
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -26,6 +27,13 @@ nonisolated extension UTType {
 
 nonisolated struct MDPreDocument: FileDocument {
     var text: String
+    /// The text last written by a save. Shared by every copy of the document, including the snapshot
+    /// a save is made from.
+    private let lastSavedText = OSAllocatedUnfairLock<String?>(initialState: nil)
+
+    var isTextSaved: Bool {
+        lastSavedText.withLock { $0 } == text
+    }
 
     static let readableContentTypes: [UTType] = [.markdown, .plainText]
     static let writableContentTypes: [UTType] = [.markdown]
@@ -44,6 +52,7 @@ nonisolated struct MDPreDocument: FileDocument {
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        lastSavedText.withLock { $0 = text }
         let data = text.data(using: .utf8)!
         return .init(regularFileWithContents: data)
     }
