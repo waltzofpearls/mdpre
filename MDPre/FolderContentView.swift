@@ -88,14 +88,14 @@ struct FolderContentView: View {
                 return
             }
 
-            if viewModel.isDirty, let content = viewModel.dirtyContent, let url = viewModel.dirtyFileURL {
+            if viewModel.isDirty, let url = viewModel.dirtyFileURL {
                 let response = Self.showUnsavedChangesAlert(filename: url.lastPathComponent)
                 switch response {
                 case .alertFirstButtonReturn:
-                    viewModel.pauseFileWatcher()
-                    try? content.write(to: url, atomically: true, encoding: .utf8)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        viewModel.resumeFileWatcher()
+                    guard viewModel.saveDirtyFile() else {
+                        isRevertingSelection = true
+                        viewModel.selectedFile = oldValue
+                        return
                     }
                 case .alertThirdButtonReturn:
                     isRevertingSelection = true
