@@ -24,6 +24,8 @@ import CoreServices
 class FolderViewModel {
     var folderURL: URL
     var files: [URL] = []
+    /// The files grouped into their folders, for the sidebar.
+    private(set) var fileTree: FileTreeNode
     var selectedFile: URL?
     var selectedFileContent: String = ""
     var showFindBar = false
@@ -40,6 +42,7 @@ class FolderViewModel {
 
     init(folderURL: URL) {
         self.folderURL = folderURL
+        fileTree = FileTreeNode(folder: folderURL, files: [])
         loadFiles()
         startMonitoring()
     }
@@ -58,8 +61,14 @@ class FolderViewModel {
         ) else { return }
 
         var markdownFiles: [URL] = []
+        // The scan names the folder by its real path, which is not `folderURL` when a
+        // folder above it is a symlink, as with /tmp.
+        var scannedFolderURL = folderURL
         for case let fileURL as URL in enumerator {
-            if Self.isMarkdown(fileURL) {
+            if enumerator.level == 1 {
+                scannedFolderURL = fileURL.deletingLastPathComponent()
+            }
+            if Self.isMarkdown(fileURL), !fileURL.hasDirectoryPath {
                 markdownFiles.append(fileURL)
             }
         }
@@ -72,6 +81,7 @@ class FolderViewModel {
 
         let previousSelection = selectedFile
         files = sorted
+        fileTree = FileTreeNode(folder: scannedFolderURL, files: sorted)
 
         if selectedFile == nil || !files.contains(where: { $0 == selectedFile }) {
             selectedFile = files.first
