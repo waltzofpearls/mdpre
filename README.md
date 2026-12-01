@@ -22,9 +22,9 @@ A macOS markdown preview app built for developers, with light editing, text to s
 
 <img src="docs/split.png" alt="Split view with editor and preview">
 
-**Folder mode with sidebar**
+**Folder mode with a file tree**
 
-<img src="docs/folder-mode.png" alt="Folder mode with sidebar">
+<img src="docs/folder-mode.png" alt="Folder mode with a file tree in the sidebar">
 
 **Dark mode**
 
@@ -36,7 +36,7 @@ A macOS markdown preview app built for developers, with light editing, text to s
 - **Text to speech** with the current word highlighted as it reads, plus play, pause, skip, a draggable progress bar, adjustable speed, and voice selection per language
 - **Live reload** that automatically refreshes when files are edited in an external editor (vim, VS Code, etc.)
 - **CLI tool** to open files and folders from the terminal with `mdp`
-- **Folder mode** to browse a directory of Markdown files with a sidebar, similar to Preview.app
+- **Folder mode** to browse a folder of Markdown files in a sidebar tree, similar to Xcode
 - **Light editing** with a [CodeMirror 6](https://codemirror.net/) editor, syntax highlighting, and a formatting toolbar for bold, italic, headings, lists, links, images, tables, and code blocks
 - **Side by side view** with editor and preview, synchronized scrolling
 - **Manual save** with Cmd+S, and an unsaved changes prompt when closing or switching files
