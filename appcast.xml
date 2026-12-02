@@ -3,12 +3,12 @@
     <channel>
         <title>Markdown Preview</title>
         <item>
-            <title>1.8.0</title>
-            <pubDate>Tue, 01 Dec 2026 10:09:16 +0000</pubDate>
-            <sparkle:version>59</sparkle:version>
-            <sparkle:shortVersionString>1.8.0</sparkle:shortVersionString>
+            <title>1.8.1</title>
+            <pubDate>Wed, 02 Dec 2026 06:48:14 +0000</pubDate>
+            <sparkle:version>60</sparkle:version>
+            <sparkle:shortVersionString>1.8.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.7</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/waltzofpearls/mdpre/releases/download/v1.8.0/Markdown-Preview.dmg" length="6200030" type="application/octet-stream" sparkle:edSignature="mA4pbVzdfqPdNBtvna58tU12hX341KMFITFHh4vn3wuEIbMG7elSaVMzYjuV+Ny6h7x25ZFHuXW/gRE9dZaeCw=="/>
+            <enclosure url="https://github.com/waltzofpearls/mdpre/releases/download/v1.8.1/Markdown-Preview.dmg" length="6199972" type="application/octet-stream" sparkle:edSignature="unqCX5uvEoXlI/MqbComPDf/26KGmyecj2uA/bGaDyZqDBqKHRY3Y00G6XxM8kb2usBVgI6+X8h0J3XFis0/Dg=="/>
         </item>
     </channel>
 </rss>
