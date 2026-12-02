@@ -67,7 +67,7 @@ struct SidebarView: NSViewRepresentable {
             self.viewModel = viewModel
         }
 
-        /// Shows the tree, and highlights the selected file when it changed.
+        /// Shows the tree. Highlights the selected file and scrolls to it when it changed.
         func show(_ newTree: FileTreeNode, selectedFile: URL?) {
             guard let outlineView else { return }
             if newTree !== tree {
@@ -80,6 +80,7 @@ struct SidebarView: NSViewRepresentable {
             if selectedFile != highlightedFile {
                 highlightedFile = selectedFile
                 highlight(selectedFile.flatMap { newTree.node(at: $0) })
+                outlineView.scrollRowToVisible(outlineView.selectedRow)
             }
         }
 
