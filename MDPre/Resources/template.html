@@ -150,6 +150,13 @@
         } catch { return relative; }
     }
 
+    // A srcset is a list of URLs split by commas, each with an optional size after a space.
+    function resolveLocalSrcset(srcset, baseURL, scheme) {
+        return srcset.replace(/([^\s,](?:\S*[^\s,])?)(\s+[^,]*)?/g, (_, url, size = '') =>
+            resolveLocalURL(url, baseURL, scheme) + size
+        );
+    }
+
     function renderMarkdown(text, baseURL) {
         clearFind();
         clearSpeechHighlight();
@@ -164,6 +171,9 @@
         }
         document.getElementById('content').innerHTML = marked.parse(text);
         if (baseURL) {
+            document.querySelectorAll('#content img[srcset], #content source[srcset]').forEach(element => {
+                element.srcset = resolveLocalSrcset(element.getAttribute('srcset'), baseURL, 'mdpre-res');
+            });
             document.querySelectorAll('#content a[href]').forEach(a => {
                 const href = a.getAttribute('href');
                 if (!href || href.startsWith('#') || href.startsWith('http://') ||
